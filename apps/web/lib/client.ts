@@ -37,6 +37,10 @@ export async function createPkce() {
 }
 
 const ERRORS: Record<string, string> = {
+  wrong_password: 'Mevcut şifre hatalı.',
+  invalid_code: 'Kod hatalı ya da süresi dolmuş.',
+  mail_not_configured: 'E-posta gönderimi sunucuda ayarlanmamış.',
+  mail_failed: 'E-posta gönderilemedi.',
   invalid_credentials: 'E-posta veya şifre hatalı.',
   email_or_username_taken: 'Bu e-posta veya kullanıcı adı alınmış.',
   username_taken: 'Bu kullanıcı adı alınmış.',

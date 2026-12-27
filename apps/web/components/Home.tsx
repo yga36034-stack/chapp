@@ -4,6 +4,7 @@ import { createCallEngine, type CallEngine, type CallState, type ChappClient, ty
 import type { Conversation, FriendRequest, Me, User } from '../../../packages/types/src';
 import { errorText } from '../lib/client';
 import { browserRtc } from '../lib/rtc';
+import { Account } from './Account';
 import { CallOverlay } from './CallOverlay';
 import { ChatView } from './ChatView';
 import { Friends } from './Friends';
@@ -20,6 +21,7 @@ export function Home({ client, me }: { client: ChappClient; me: Me }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [call, setCall] = useState<CallState | null>(null);
   const [notice, setNotice] = useState('');
+  const [settings, setSettings] = useState(false);
   const engine = useRef<CallEngine | null>(null);
 
   const report = useCallback((e: unknown) => setNotice(errorText(e)), []);
@@ -62,7 +64,9 @@ export function Home({ client, me }: { client: ChappClient; me: Me }) {
       <aside className={`${current ? 'hidden md:flex' : 'flex'} w-full md:w-80 flex-col border-r border-line bg-panel`}>
         <header className="flex items-center justify-between p-3">
           <div><p className="font-semibold">{me.displayName}</p><p className="text-sm text-muted">@{me.username}</p></div>
+          <button className="btn2" onClick={() => setSettings(true)}>Hesap</button>
           <button className="btn2" onClick={() => void client.logout()}>Çıkış</button>
+          {settings && <Account client={client} onClose={() => setSettings(false)} />}
         </header>
         <nav className="flex gap-2 px-3 pb-2">
           <button className={tab === 'chats' ? 'btn' : 'btn2'} onClick={() => setTab('chats')}>Sohbetler</button>

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
@@ -86,7 +86,97 @@ export function createAuth({ config, db, redis }: Deps, storage: Storage, onRevo
     return user.id;
   }
 
+  async function revokeAll(userId: string) {
+    const all = await db.select().from(sessions).where(eq(sessions.userId, userId));
+    for (const f of new Set(all.map((s) => s.familyId))) await revokeFamily(f);
+  }
+
+  /** Brevo ile 6 haneli kod yollar; kod 15 dakika geçerlidir. */
+  async function sendCode(userId: string, to: string) {
+    const { BREVO_API_KEY: apiKey, MAIL_FROM: from } = process.env;
+    if (!apiKey || !from) return fail(503, 'mail_not_configured');
+    const code = String(randomInt(100000, 1000000));
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': apiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ sender: { email: from, name: 'Chapp' }, to: [{ email: to }],
+        subject: 'Chapp doğrulama kodu', textContent: `Kodun: ${code}` }),
+    });
+    if (!res.ok) return fail(502, 'mail_failed');
+    await redis.set(`mail:${userId}`, JSON.stringify({ code, to, tries: 0 }), 'EX', 900);
+  }
+
+  async function account(userId: string, password?: string) {
+    const u = (await db.query.users.findFirst({ where: eq(users.id, userId) }))!;
+    if (password !== undefined && u.passwordHash && !(await verifyPassword(password, u.passwordHash))) fail(403, 'wrong_password');
+    return u;
+  }
+
+  function accountRoutes(app: FastifyInstance) {
+    const config = { rateLimit: { max: 5, timeWindow: '1 minute' } };
+    const password = z.string().max(128).default('');
+
+    app.get('/account', async (req) => {
+      const u = await account((await requireUser(req)).userId);
+      return { email: u.email, username: u.username, emailVerified: u.emailVerified, hasPassword: !!u.passwordHash };
+    });
+    app.post('/account/username', { config }, async (req) => {
+      const { userId } = await requireUser(req);
+      const b = z.object({ username }).parse(req.body);
+      try { await db.update(users).set({ username: b.username }).where(eq(users.id, userId)); }
+      catch (e) { if (isUnique(e)) fail(409, 'username_taken'); throw e; }
+      return {};
+    });
+    app.post('/account/password', { config }, async (req) => {
+      const { userId } = await requireUser(req);
+      const b = z.object({ password, next: z.string().min(8).max(128) }).parse(req.body);
+      await account(userId, b.password);
+      await db.update(users).set({ passwordHash: await hashPassword(b.next) }).where(eq(users.id, userId));
+      await revokeAll(userId); // her cihaz yeni şifreyle tekrar girer
+      return {};
+    });
+    app.post('/account/verify/send', { config }, async (req) => {
+      const u = await account((await requireUser(req)).userId);
+      await sendCode(u.id, u.email);
+      return {};
+    });
+    app.post('/account/email', { config }, async (req) => {
+      const { userId } = await requireUser(req);
+      const b = z.object({ password, email }).parse(req.body);
+      await account(userId, b.password);
+      if (await db.query.users.findFirst({ where: eq(users.email, b.email) })) fail(409, 'email_or_username_taken');
+      await sendCode(userId, b.email);
+      return {};
+    });
+    app.post('/account/verify', { config }, async (req) => {
+      const { userId } = await requireUser(req);
+      const b = z.object({ code: z.string().trim() }).parse(req.body);
+      const raw = await redis.get(`mail:${userId}`);
+      if (!raw) return fail(400, 'invalid_code');
+      const m = JSON.parse(raw) as { code: string; to: string; tries: number };
+      if (m.code !== b.code) {
+        if (++m.tries >= 5) await redis.del(`mail:${userId}`);
+        else await redis.set(`mail:${userId}`, JSON.stringify(m), 'KEEPTTL');
+        return fail(400, 'invalid_code');
+      }
+      try { await db.update(users).set({ email: m.to, emailVerified: true }).where(eq(users.id, userId)); }
+      catch (e) { if (isUnique(e)) fail(409, 'email_or_username_taken'); throw e; }
+      await redis.del(`mail:${userId}`);
+      return {};
+    });
+    app.delete('/account', { config }, async (req) => {
+      const { userId } = await requireUser(req);
+      const b = z.object({ password, username }).parse(req.body);
+      const u = await account(userId, b.password);
+      if (b.username !== u.username) fail(400, 'invalid_input');
+      await revokeAll(userId);
+      await db.delete(users).where(eq(users.id, userId));
+      return {};
+    });
+  }
+
   function routes(app: FastifyInstance) {
+    accountRoutes(app);
     const strict = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
 
     app.post('/auth/register', strict, async (req) => {

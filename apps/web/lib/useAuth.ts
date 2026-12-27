@@ -39,9 +39,7 @@ export function useAuth() {
       const params = new URLSearchParams(location.search);
       if (params.size) history.replaceState(null, '', location.pathname);
       await finishGoogle(params);
-      // Sunucu hiç yanıt vermezse (kapalı ya da tarayıcı engelliyor) giriş ekranı yine açılsın.
-      const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 5000));
-      try { setUser(await Promise.race([c.me(), timeout])); } catch { /* oturum yok */ }
+      try { setUser(await c.me()); } catch { /* oturum yok */ }
       setLoading(false);
     })();
     return off;

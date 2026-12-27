@@ -87,6 +87,7 @@ export function createClient(baseUrl: string, store: TokenStore, platform: Platf
       req<AuthResult>('POST', '/auth/exchange', { code, codeVerifier }).then(keep),
     chooseUsername: (onboardingToken: string, username: string) =>
       req<AuthResult>('POST', '/auth/username', { onboardingToken, username }).then(keep),
+    account: <T = unknown>(method: string, path = '', body?: unknown) => req<T>(method, `/account${path}`, body),
     async logout() {
       const t = await store.get();
       socket?.disconnect();

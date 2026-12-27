@@ -4,15 +4,6 @@ import type { ChappClient } from '../../../packages/api-client/src';
 import type { AuthResult, Me } from '../../../packages/types/src';
 import { createPkce, makeClient } from './client';
 
-const ERRORS: Record<string, string> = {
-  invalid_credentials: 'E-posta veya şifre hatalı.',
-  email_or_username_taken: 'Bu e-posta veya kullanıcı adı alınmış.',
-  username_taken: 'Bu kullanıcı adı alınmış.',
-  invalid_input: 'Bilgileri kontrol et. Kullanıcı adı 3-20 karakter (a-z, 0-9, _), şifre en az 8 karakter.',
-  rate_limited: 'Çok fazla deneme. Biraz bekle.',
-  'Network request failed': 'Sunucuya ulaşılamadı. İnterneti kontrol et.',
-};
-
 export function useAuth() {
   const [client, setClient] = useState<ChappClient | null>(null);
   const [user, setUser] = useState<Me | null>(null);
@@ -26,14 +17,13 @@ export function useAuth() {
       const r = await fn();
       if (r.status === 'ok') { setUser(r.user); setOnboarding(null); }
       else setOnboarding({ token: r.onboardingToken, suggested: r.suggested });
-    } catch (e) { const m = (e as Error).message; setError(ERRORS[m] ?? `Bir sorun oluştu (${m}).`); }
+    } catch (e) { setError((e as Error).message); }
   }, []);
 
   useEffect(() => {
     void (async () => {
       const c = await makeClient(() => setUser(null));
-      const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 5000));
-      try { setUser(await Promise.race([c.me(), timeout])); } catch { /* oturum yok */ }
+      try { setUser(await c.me()); } catch { /* oturum yok */ }
       setClient(c);
     })();
   }, [generation]);

@@ -1,5 +1,6 @@
 'use client';
 import { useState, type FormEvent } from 'react';
+import { serverUrl } from '../lib/client';
 import type { AuthState } from '../lib/useAuth';
 
 export function AuthScreen({ auth }: { auth: AuthState }) {
@@ -40,6 +41,10 @@ export function AuthScreen({ auth }: { auth: AuthState }) {
           </>
         )}
         {auth.error && <p role="alert" className="text-sm text-danger">{auth.error}</p>}
+        <button type="button" className="block text-xs text-muted" onClick={() => {
+          const next = prompt('Sunucu adresi', serverUrl());
+          if (next !== null) { localStorage.setItem('chapp.server', next.trim()); location.reload(); }
+        }}>Sunucu: {serverUrl()}</button>
       </form>
     </main>
   );
