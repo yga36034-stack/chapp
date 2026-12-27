@@ -24,8 +24,7 @@ const store: TokenStore = {
   lock: (fn) => (navigator.locks ? (navigator.locks.request('chapp-refresh', fn) as ReturnType<typeof fn>) : fn()),
 };
 
-export const serverUrl = () =>
-  localStorage.getItem('chapp.server') || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+export const serverUrl = () => 'https://chapp.taildc4583.ts.net';
 
 export const makeClient = (onSignedOut: () => void) =>
   createClient(serverUrl(), store, window.chappDesktop ? 'desktop' : 'web', onSignedOut);
