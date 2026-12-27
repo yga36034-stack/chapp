@@ -1,4 +1,4 @@
-; Wine olmadan (Linux'ta da) tek dosyalık kurulum üretmek için: makensis build/installer.nsi
+; Wine olmadan (Linux'ta da) tek dosyalık kurulum üretmek için: makensis build/elle-kurulum.nsi
 Unicode true
 Name "Chapp"
 OutFile "..\dist\Chapp-Kurulum-1.0.0.exe"

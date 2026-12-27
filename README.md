@@ -16,7 +16,7 @@ Telefondan bu bilgisayara bağlanmak için `.env` dosyasına `PUBLIC_URL=http://
 | Test | `DATABASE_URL=... REDIS_URL=... npm test` (veritabanını **siler**, ayrı bir test veritabanı ver) |
 | Web | `NEXT_PUBLIC_API_URL=https://api.alan npm run build:web` → `apps/web/out` |
 | Exe (Windows'ta) | `npm run build:exe` → `apps/desktop/dist` |
-| Exe (Linux, wine'sız) | `npx electron-builder --win --dir` + `makensis build/installer.nsi` |
+| Exe (Linux, wine'sız) | `npx electron-builder --win --dir` + `makensis build/elle-kurulum.nsi` |
 | Apk (Android SDK + JDK 17) | `cd apps/mobile && npm ci && EXPO_PUBLIC_API_URL=https://api.alan npm run apk` |
 | Apk (EAS bulutu) | `cd apps/mobile && npx eas-cli build -p android --profile preview` |
 
