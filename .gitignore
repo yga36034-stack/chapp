@@ -10,3 +10,4 @@ apps/desktop/renderer/
 *.keystore
 *.tsbuildinfo
 next-env.d.ts
+dump.rdb
