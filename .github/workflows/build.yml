@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
 env:
   API_URL: ${{ vars.CHAPP_API_URL || 'http://localhost:4000' }}
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -48,6 +50,14 @@ jobs:
         env: { NEXT_PUBLIC_API_URL: '${{ env.API_URL }}' }
       - uses: actions/upload-artifact@v4
         with: { name: chapp-windows, path: apps/desktop/dist/*.exe }
+      - name: İndirme bağlantısı için yayınla
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create indir --title "Chapp indir" --notes "Güncel kurulum dosyaları" || true
+          gh release upload indir apps/desktop/dist/*.exe --clobber
   apk:
     needs: test
     runs-on: ubuntu-latest
@@ -75,3 +85,11 @@ jobs:
             apps/mobile/android/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         with: { name: chapp-android, path: apps/mobile/android/app/build/outputs/apk/release/*.apk }
+      - name: İndirme bağlantısı için yayınla
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create indir --title "Chapp indir" --notes "Güncel kurulum dosyaları" || true
+          gh release upload indir apps/mobile/android/app/build/outputs/apk/release/app-release.apk --clobber
