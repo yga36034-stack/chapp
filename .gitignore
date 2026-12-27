@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+.next/
+.env
+uploads/
+apps/mobile/android/
+apps/mobile/.expo/
+apps/desktop/renderer/
+*.keystore
+*.tsbuildinfo
+next-env.d.ts

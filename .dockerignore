@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+**/out
+**/.next
+.env
+apps/mobile
+**/uploads

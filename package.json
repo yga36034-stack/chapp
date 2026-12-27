@@ -1,0 +1,13 @@
+{
+  "name": "chapp",
+  "private": true,
+  "workspaces": ["backend", "apps/web", "apps/desktop", "packages/*"],
+  "scripts": {
+    "dev:api": "npm run dev -w backend",
+    "dev:web": "npm run dev -w apps/web",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w apps/web",
+    "test": "npm test -w backend",
+    "build:web": "npm run build -w apps/web",
+    "build:exe": "npm run build:web && npm run dist -w apps/desktop"
+  }
+}

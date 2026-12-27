@@ -1,0 +1,18 @@
+# Tercih gerekçesi (Electron, Tauri değil): Chromium paketle geldiği için WebRTC, MediaRecorder
+# ve ekran paylaşımı her Windows'ta web sürümüyle aynı davranır. Bedeli: ~100 MB kurulum.
+appId: app.chapp.desktop
+productName: Chapp
+files: [src/**, renderer/**, build/icon.png]
+protocols:
+  - name: Chapp
+    schemes: [chapp]
+win:
+  icon: build/icon.png
+  signAndEditExecutable: false   # imza sertifikası eklenince true yapın (docs/GUVENLIK.md)
+  target: [nsis, portable]
+nsis:
+  oneClick: true
+  perMachine: false
+  artifactName: Chapp-Kurulum-${version}.${ext}
+portable:
+  artifactName: Chapp-Tasinabilir-${version}.${ext}

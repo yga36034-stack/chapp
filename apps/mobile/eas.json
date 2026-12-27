@@ -1,0 +1,7 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
+    "release": { "android": { "buildType": "apk" }, "env": { "CHAPP_PRODUCTION": "1" } }
+  }
+}

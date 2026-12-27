@@ -1,0 +1,21 @@
+{
+  "name": "desktop",
+  "productName": "Chapp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chapp masaüstü uygulaması",
+  "author": "Chapp",
+  "main": "src/main.cjs",
+  "scripts": {
+    "dev": "electron .",
+    "copy": "node -e \"const fs=require('fs');fs.rmSync('renderer',{recursive:true,force:true});fs.cpSync('../web/out','renderer',{recursive:true})\"",
+    "dist": "npm run copy && electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

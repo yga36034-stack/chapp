@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { height: 100%; background: #0f1117; color: #eef0f6; }
+@layer components {
+  .input { @apply w-full rounded-lg bg-raised border border-line px-3 py-2 outline-none focus:border-accent; }
+  .btn { @apply rounded-lg bg-accent px-3 py-2 font-medium text-white disabled:opacity-50; }
+  .btn2 { @apply rounded-lg bg-raised border border-line px-3 py-2 text-sm; }
+}

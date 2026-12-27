@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chapp
+      POSTGRES_DB: chapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasında POSTGRES_PASSWORD gerekli}
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: { test: [CMD, pg_isready, -U, chapp], interval: 3s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://chapp:${POSTGRES_PASSWORD}@postgres:5432/chapp
+      REDIS_URL: redis://redis:6379
+      UPLOAD_DIR: /data/uploads
+    ports: ["4000:4000"]
+    volumes: [uploads:/data/uploads]
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_started } }
+  web:
+    build:
+      context: .
+      target: web
+      args: { NEXT_PUBLIC_API_URL: "${PUBLIC_URL:-http://localhost:4000}" }
+    restart: unless-stopped
+    ports: ["3000:80"]
+  coturn:
+    profiles: [turn]
+    image: coturn/coturn:4.6
+    restart: unless-stopped
+    network_mode: host
+    command: >
+      -n --use-auth-secret --static-auth-secret=${TURN_SECRET:-} --realm=${TURN_REALM:-chapp}
+      --external-ip=${EXTERNAL_IP:-} --min-port=49160 --max-port=49260 --no-cli --no-multicast-peers
+      --denied-peer-ip=10.0.0.0-10.255.255.255 --denied-peer-ip=172.16.0.0-172.31.255.255
+      --denied-peer-ip=192.168.0.0-192.168.255.255 --denied-peer-ip=127.0.0.0-127.255.255.255
+      --denied-peer-ip=169.254.0.0-169.254.255.255
+volumes: { pg: {}, uploads: {} }
