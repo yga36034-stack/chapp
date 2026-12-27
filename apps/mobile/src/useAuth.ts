@@ -23,7 +23,6 @@ export function useAuth() {
   useEffect(() => {
     void (async () => {
       const c = await makeClient(() => setUser(null));
-      // Sunucu yanıt vermezse giriş ekranı yine açılsın.
       const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 5000));
       try { setUser(await Promise.race([c.me(), timeout])); } catch { /* oturum yok */ }
       setClient(c);
