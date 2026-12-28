@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
+import nodemailer from 'nodemailer';
 import { z } from 'zod';
 import type { AuthResult, Me } from '../../packages/types/src';
 import { fail, hashPassword, randomToken, sha256, verifyPassword, type Deps } from './core';
@@ -91,19 +92,24 @@ export function createAuth({ config, db, redis }: Deps, storage: Storage, onRevo
     for (const f of new Set(all.map((s) => s.familyId))) await revokeFamily(f);
   }
 
-  /** Brevo ile 6 haneli kod yollar; kod 15 dakika geçerlidir. */
-  async function sendCode(userId: string, to: string) {
-    const { BREVO_API_KEY: apiKey, MAIL_FROM: from } = process.env;
-    if (!apiKey || !from) return fail(503, 'mail_not_configured');
-    const code = String(randomInt(100000, 1000000));
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'api-key': apiKey, 'content-type': 'application/json' },
-      body: JSON.stringify({ sender: { email: from, name: 'Chapp' }, to: [{ email: to }],
-        subject: 'Chapp doğrulama kodu', textContent: `Kodun: ${code}` }),
+  async function sendMail(to: string, subject: string, text: string) {
+    const { GMAIL_USER: user, GMAIL_APP_PASSWORD: pass } = process.env;
+    if (!user || !pass) return fail(503, 'mail_not_configured');
+    const smtp = nodemailer.createTransport({
+      service: 'gmail', auth: { user, pass: pass.replace(/\s/g, '') }, connectionTimeout: 10000,
     });
-    if (!res.ok) return fail(502, 'mail_failed');
-    await redis.set(`mail:${userId}`, JSON.stringify({ code, to, tries: 0 }), 'EX', 900);
+    await smtp.sendMail({ from: { name: 'Chapp', address: user }, to, subject, text })
+      .catch(() => fail(502, 'mail_failed'));
+  }
+
+  /** Yalnızca bu hesaba ait 6 haneli kod; 1 dakika geçerlidir. */
+  async function sendCode(userId: string, to: string) {
+    // Süresi dolmamış kod varsa aynısı yeniden gönderilir; eski e-postadaki kod da geçerli kalır.
+    const raw = await redis.get(`mail:${userId}`);
+    const old = raw ? (JSON.parse(raw) as { code: string; to: string }) : null;
+    const code = old?.to === to ? old.code : String(randomInt(100000, 1000000));
+    await redis.set(`mail:${userId}`, JSON.stringify({ code, to, tries: 0 }), 'EX', 60);
+    await sendMail(to, 'Chapp doğrulama kodu', `Kodun: ${code}\n1 dakika geçerlidir.`);
   }
 
   async function account(userId: string, password?: string) {
@@ -138,6 +144,9 @@ export function createAuth({ config, db, redis }: Deps, storage: Storage, onRevo
     app.post('/account/verify/send', { config }, async (req) => {
       const u = await account((await requireUser(req)).userId);
       await sendCode(u.id, u.email);
+      // Yöneticiye bilgi (kod içermez); gönderilemese de kullanıcı etkilenmez.
+      void sendMail('pixelforge95@outlook.com', 'Chapp doğrulama talebi',
+        `${u.email} e-postalı kullanıcı hesabını doğrulamak istedi.`).catch(() => undefined);
       return {};
     });
     app.post('/account/email', { config }, async (req) => {

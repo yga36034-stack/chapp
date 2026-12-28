@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChappClient } from '../../../packages/api-client/src';
 import type { AuthResult, Me } from '../../../packages/types/src';
 import { createPkce, errorText, makeClient } from './client';
+import { checkUpdate } from './update';
 
 export function useAuth() {
   const [client, setClient] = useState<ChappClient | null>(null);
@@ -38,8 +39,11 @@ export function useAuth() {
     (async () => {
       const params = new URLSearchParams(location.search);
       if (params.size) history.replaceState(null, '', location.pathname);
+      void checkUpdate();
       await finishGoogle(params);
-      try { setUser(await c.me()); } catch { /* oturum yok */ }
+      // Sunucu hiç yanıt vermezse (kapalı ya da tarayıcı engelliyor) giriş ekranı yine açılsın.
+      const timeout = new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 5000));
+      try { setUser(await Promise.race([c.me(), timeout])); } catch { /* oturum yok */ }
       setLoading(false);
     })();
     return off;

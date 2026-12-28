@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 import { colors } from '../../../packages/ui-tokens/src';
-import { serverUrl, setServerUrl } from './client';
 import { Btn, Field, s } from './ui';
 import type { AuthState } from './useAuth';
 
 export function AuthScreen({ auth }: { auth: AuthState }) {
   const [signup, setSignup] = useState(false);
   const [f, setF] = useState({ email: '', password: '', username: '', displayName: '' });
-  const [server, setServer] = useState('');
-  useEffect(() => { void serverUrl().then(setServer); }, []);
   const set = (k: keyof typeof f) => (v: string) => setF((old) => ({ ...old, [k]: v }));
 
   return (
@@ -28,14 +25,16 @@ export function AuthScreen({ auth }: { auth: AuthState }) {
           <Field placeholder="E-posta" keyboardType="email-address" value={f.email} onChangeText={set('email')} />
           <Field placeholder="Şifre" secureTextEntry value={f.password} onChangeText={set('password')} />
           <Btn label={signup ? 'Kayıt ol' : 'Giriş yap'} color={colors.accent}
-            onPress={() => void (signup ? auth.register(f) : auth.login(f.email, f.password))} />
+            onPress={() => {
+              const p = { ...f, email: f.email.trim().toLowerCase(), username: f.username.trim().toLowerCase(), displayName: f.displayName.trim() };
+              void (signup ? auth.register(p) : auth.login(p.email, p.password));
+            }} />
+          {signup && <Text style={s.muted}>Kullanıcı adı 3-20 karakter (a-z, 0-9, _), şifre en az 8 karakter.</Text>}
           <Btn label="Google ile devam et" onPress={() => void auth.google()} />
           <Btn label={signup ? 'Hesabım var' : 'Hesap oluştur'} onPress={() => setSignup(!signup)} />
         </>
       )}
       {!!auth.error && <Text style={{ color: colors.danger }}>{auth.error}</Text>}
-      <Text style={s.muted}>Sunucu adresi</Text>
-      <Field value={server} onChangeText={setServer} onEndEditing={() => void setServerUrl(server).then(auth.reload)} />
     </ScrollView>
   );
 }

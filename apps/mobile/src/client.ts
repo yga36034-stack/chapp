@@ -1,6 +1,5 @@
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import Constants from 'expo-constants';
 import { createClient, type TokenStore } from '../../../packages/api-client/src';
 
 const store: TokenStore = {
@@ -11,10 +10,8 @@ const store: TokenStore = {
   },
 };
 
-export const serverUrl = async () =>
-  (await SecureStore.getItemAsync('server')) || (Constants.expoConfig?.extra?.apiUrl as string) || 'http://10.0.2.2:4000';
-export const setServerUrl = (v: string) => SecureStore.setItemAsync('server', v.trim());
-export const makeClient = async (onSignedOut: () => void) => createClient(await serverUrl(), store, 'android', onSignedOut);
+const SERVER = 'https://chapp.taildc4583.ts.net';
+export const makeClient = async (onSignedOut: () => void) => createClient(SERVER, store, 'android', onSignedOut);
 
 const url64 = (s: string) => s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 export async function createPkce() {
