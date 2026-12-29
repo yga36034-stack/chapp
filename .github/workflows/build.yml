@@ -57,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create indir --title "Chapp indir" --notes "Güncel kurulum dosyaları" || true
-          gh release upload indir apps/desktop/dist/*.exe --clobber
+          gh release upload indir apps/desktop/dist/*.exe apps/desktop/dist/*.blockmap apps/desktop/dist/latest.yml --clobber
   apk:
     needs: test
     runs-on: ubuntu-latest
@@ -81,15 +81,4 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-pass env:KS_PASS \
-            apps/mobile/android/app/build/outputs/apk/release/app-release.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: chapp-android, path: apps/mobile/android/app/build/outputs/apk/release/*.apk }
-      - name: İndirme bağlantısı için yayınla
-        if: github.ref == 'refs/heads/main'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create indir --title "Chapp indir" --notes "Güncel kurulum dosyaları" || true
-          gh release upload indir apps/mobile/android/app/build/outputs/apk/release/app-release.apk --clobber
+          "$TOOLS/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" --ks-pass
