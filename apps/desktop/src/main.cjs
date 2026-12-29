@@ -73,7 +73,17 @@ app.whenReady().then(() => {
 
   // Güncelleme akışı yalnızca yayın adresiyle derlenen paketlerde çalışır (CI).
   if (app.isPackaged && fs.existsSync(path.join(process.resourcesPath, 'app-update.yml'))) {
-    require('electron-updater').autoUpdater.checkForUpdatesAndNotify().catch(console.error);
+    const { autoUpdater } = require('electron-updater');
+    autoUpdater.on('update-available', async (info) => {
+      const { response } = await require('electron').dialog.showMessageBox(win, {
+        message: `Chapp ${info.version} hazır.`, buttons: ['Güncelle', 'Sonra'], cancelId: 1,
+      });
+      if (response === 0) autoUpdater.downloadUpdate().catch(console.error);
+    });
+    // Sessiz kurar (sihirbaz yok) ve uygulamayı yeniden açar.
+    autoUpdater.on('update-downloaded', () => { quitting = true; autoUpdater.quitAndInstall(true, true); });
+    autoUpdater.autoDownload = false;
+    autoUpdater.checkForUpdates().catch(console.error);
   }
 });
 app.on('before-quit', () => { quitting = true; });

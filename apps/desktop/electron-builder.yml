@@ -6,6 +6,9 @@ files: [src/**, renderer/**, build/icon.png]
 protocols:
   - name: Chapp
     schemes: [chapp]
+publish:
+  provider: generic
+  url: https://github.com/yga36034-stack/chapp/releases/download/indir
 win:
   icon: build/icon.png
   signAndEditExecutable: false   # imza sertifikası eklenince true yapın (docs/GUVENLIK.md)
